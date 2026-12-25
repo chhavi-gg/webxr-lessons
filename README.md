@@ -2,6 +2,8 @@
 
 Eight short lessons that take you from a spinning cube to a VR scene you can walk around, grab things in and keep fast. Every lesson is a real page you can open now, with comments that explain *why*, not only what.
 
+![Eight lessons, from a first scene to keeping it fast](docs/how.jpg)
+
 **[Open the lessons](https://chhavi-gg.github.io/webxr-lessons/)**
 
 ![The eight lessons as a gallery](docs/gallery.jpg)
