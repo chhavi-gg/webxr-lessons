@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Move without feeling sick</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>7. Move without feeling sick</h1><p>Aim at the floor and release to jump. In the preview, click the floor.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+
+const { scene, camera, renderer, rig, floor, orbit, onFrame } = createStage({ background: '#fde4cf', floor: '#f1c0a8', mode: 'immersive-vr', from: [0, 1.6, 3], look: [0, 0.9, -1] });
+
+for (let i = 0; i < 26; i++) {
+  const a = i * 2.4, r = 2 + i * 0.42, h = 0.4 + (i % 5) * 0.45;
+  const block = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, 0.6), new THREE.MeshStandardMaterial({ color: ['#90dbf4', '#a3c4f3', '#cfbaf0', '#ffcfd2'][i % 4], roughness: 0.7 }));
+  block.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r - 1);
+  block.rotation.y = a;
+  scene.add(block);
+}
+
+const target = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#7b2cbf' }));
+target.visible = false;
+const arc = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(31 * 3), 3)), new THREE.LineBasicMaterial({ color: '#7b2cbf' }));
+arc.visible = false;
+arc.frustumCulled = false;
+scene.add(target, arc);
+
+// The path of a thrown ball. An arc is easier to aim than a straight beam, and it limits distance.
+const start = new THREE.Vector3(), speed = new THREE.Vector3(), point = new THREE.Vector3(), turn = new THREE.Quaternion();
+function throwArc(controller) {
+  controller.getWorldPosition(start);
+  speed.set(0, 0, -6).applyQuaternion(controller.getWorldQuaternion(turn));
+  const line = arc.geometry.attributes.position;
+  // Solve start.y + v*t - 4.9*t*t = 0 for the moment it lands on the floor.
+  const landing = (speed.y + Math.sqrt(speed.y ** 2 + 2 * 9.8 * start.y)) / 9.8;
+  for (let i = 0; i <= 30; i++) {
+    const t = (landing * i) / 30;
+    point.copy(start).addScaledVector(speed, t);
+    point.y -= 4.9 * t * t;
+    line.setXYZ(i, point.x, point.y, point.z);
+  }
+  line.needsUpdate = true;
+  target.position.copy(point).setY(0.01);
+}
+
+// You cannot move the camera in VR: the headset owns it. Move the rig that carries it.
+const head = new THREE.Vector3();
+function jumpTo(spot) {
+  camera.getWorldPosition(head);
+  rig.position.x += spot.x - head.x;     // land with your head, not the room centre, on the target
+  rig.position.z += spot.z - head.z;
+}
+
+let aiming = null;
+for (const i of [0, 1]) {
+  const controller = renderer.xr.getController(i);
+  controller.addEventListener('selectstart', () => { aiming = controller; });
+  controller.addEventListener('selectend', () => { if (aiming === controller) { jumpTo(target.position); aiming = null; } });
+  rig.add(controller);                   // controllers ride along with the rig
+}
+onFrame(() => {
+  if (!renderer.xr.isPresenting) return;
+  arc.visible = target.visible = Boolean(aiming);
+  if (aiming) throwArc(aiming);
+});
+
+// --- Preview ---
+const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+const floorAt = (e) => {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  ray.setFromCamera(pointer, camera);
+  return ray.intersectObject(floor)[0]?.point;
+};
+let pressed = [0, 0];
+renderer.domElement.addEventListener('pointerdown', (e) => { pressed = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (renderer.xr.isPresenting) return;
+  const p = floorAt(e);
+  target.visible = Boolean(p);
+  if (p) target.position.copy(p).setY(0.01);
+});
+renderer.domElement.addEventListener('click', (e) => {
+  const p = floorAt(e);
+  if (!p || renderer.xr.isPresenting || Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 5) return;
+  const step = p.clone().sub(camera.position).setY(0);
+  camera.position.add(step);
+  orbit.target.add(step);
+});
+</script>
+</body>
+</html>

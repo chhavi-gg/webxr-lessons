@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Step inside with VR</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>2. Step inside with VR</h1><p>Press Enter VR on a headset. On a computer, drag to look.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.xr.enabled = true;                            // NEW: let the headset drive the camera
+renderer.xr.setReferenceSpaceType('local-floor');      // NEW: y = 0 is the real floor
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1c2541');
+scene.fog = new THREE.Fog('#1c2541', 6, 18);
+scene.add(new THREE.HemisphereLight('#ffffff', '#3a506b', 2));
+const sun = new THREE.DirectionalLight('#ffd6a5', 2);
+sun.position.set(3, 5, 1);
+scene.add(sun);
+scene.add(new THREE.GridHelper(30, 60, '#5bc0be', '#3a506b'));
+
+// A ring of pillars. Some are your height, some are giants: scale is what VR does best.
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2, height = 0.8 + (i % 4) * 1.1;
+  const pillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.24, height, 24),
+    new THREE.MeshStandardMaterial({ color: ['#5bc0be', '#ffd6a5', '#ff8c61', '#cdb4db'][i % 4], roughness: 0.5 })
+  );
+  pillar.position.set(Math.cos(a) * 3, height / 2, Math.sin(a) * 3);
+  scene.add(pillar);
+}
+
+const camera = new THREE.PerspectiveCamera(60, 1, 0.05, 100);
+camera.position.set(0, 1.6, 5.4);                      // eye height for the preview only
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+
+// NEW: entering VR must follow a real click, and must be offered only where it works.
+const button = document.createElement('button');
+document.body.append(button);
+const supported = await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false);
+button.textContent = supported ? 'Enter VR' : 'No VR headset found';
+button.disabled = !supported;
+button.onclick = async () => {
+  const session = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
+  await renderer.xr.setSession(session);
+  button.hidden = true;
+  session.addEventListener('end', () => { button.hidden = false; resize(); });
+};
+
+function resize() {
+  if (renderer.xr.isPresenting) return;                // the headset decides its own size
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+// setAnimationLoop, never requestAnimationFrame: headsets run at 72, 90 or 120 Hz.
+renderer.setAnimationLoop(() => {
+  if (!renderer.xr.isPresenting) controls.update();
+  renderer.render(scene, camera);                      // draws once per eye in VR
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Grab and hold</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>6. Grab and hold</h1><p>Reach out, hold the trigger or pinch, and move. In the preview, drag a shape.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { DragControls } from 'three/addons/controls/DragControls.js';
+import { createStage } from './stage.js';
+
+const { scene, camera, renderer, orbit, onFrame } = createStage({ background: '#2b2d42', floor: '#3d405b', mode: 'immersive-vr', optional: ['hand-tracking'], from: [0.5, 1.6, 0.7], look: [0, 0.95, -0.55] });
+
+const table = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.05, 0.6), new THREE.MeshStandardMaterial({ color: '#8d99ae' }));
+table.position.set(0, 0.8, -0.6);
+scene.add(table);
+
+const shapes = [
+  [new THREE.BoxGeometry(0.13, 0.13, 0.13), '#ef233c'],
+  [new THREE.SphereGeometry(0.075, 32, 20), '#ffd166'],
+  [new THREE.ConeGeometry(0.08, 0.16, 32), '#06d6a0'],
+  [new THREE.TorusGeometry(0.06, 0.024, 16, 40), '#f78c6b']
+].map(([geometry, color], i) => {
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.4 }));
+  mesh.position.set((i - 1.5) * 0.26, 0.92, -0.58);
+  scene.add(mesh);
+  return mesh;
+});
+
+const place = new THREE.Vector3(), other = new THREE.Vector3();
+const hands = [0, 1].map((i) => {
+  const hand = renderer.xr.getController(i);
+  hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffffff' })));
+  scene.add(hand);
+
+  const nearest = () => {
+    hand.getWorldPosition(place);
+    let best = null, reach = 0.13;                          // 13 cm: generous, because hands are not exact
+    for (const shape of shapes) {
+      const distance = shape.getWorldPosition(other).distanceTo(place);
+      if (distance < reach) { best = shape; reach = distance; }
+    }
+    return best;
+  };
+  hand.addEventListener('selectstart', () => {
+    const shape = nearest();
+    if (!shape) return;
+    hand.attach(shape);                                     // attach keeps its place in the world. add() would make it jump.
+    hand.userData.held = shape;
+  });
+  const letGo = () => {
+    if (hand.userData.held?.parent === hand) scene.attach(hand.userData.held); // the other hand may have taken it
+    hand.userData.held = null;
+  };
+  hand.addEventListener('selectend', letGo);
+  hand.addEventListener('disconnected', letGo);             // tracking lost: never leave an object stuck
+  return { hand, nearest };
+});
+
+// Glow when a hand is close enough. The user should know before they squeeze.
+onFrame(() => {
+  for (const shape of shapes) shape.material.emissive.set('#000000');
+  if (renderer.xr.isPresenting) for (const { hand, nearest } of hands) if (!hand.userData.held) nearest()?.material.emissive.set('#444444');
+});
+
+const drag = new DragControls(shapes, camera, renderer.domElement);
+drag.addEventListener('dragstart', () => { orbit.enabled = false; });
+drag.addEventListener('dragend', () => { orbit.enabled = true; });
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Your first 3D scene</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>1. Your first 3D scene</h1><p>Drag to look around the cube.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// 1. The renderer draws pictures onto a canvas.
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.append(renderer.domElement);
+
+// 2. The scene holds everything that exists.
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f3e9dc');
+
+// 3. The camera decides what we see. 1 unit = 1 metre. Keep this habit: XR depends on it.
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+camera.position.set(1.4, 1.2, 1.8);
+
+// 4. A mesh is a shape (geometry) plus a surface (material).
+const cube = new THREE.Mesh(
+  new THREE.BoxGeometry(0.6, 0.6, 0.6),
+  new THREE.MeshStandardMaterial({ color: '#e4572e', roughness: 0.4 })
+);
+scene.add(cube);
+
+// 5. Without light, a standard material is black.
+const sun = new THREE.DirectionalLight('#ffffff', 2.5);
+sun.position.set(2, 4, 3);
+scene.add(sun, new THREE.HemisphereLight('#ffffff', '#b98b6a', 1.4));
+
+const controls = new OrbitControls(camera, renderer.domElement);
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+// 6. The loop. Use the time given to you, so speed is the same on every screen.
+renderer.setAnimationLoop((milliseconds) => {
+  cube.rotation.y = milliseconds / 2000;
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

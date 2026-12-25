@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Keep it fast</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>8. Keep it fast</h1><p>Switch between 4,000 separate objects and one instanced object.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+
+const { scene, renderer, onFrame } = createStage({ background: '#0b132b', floor: '#1c2541', mode: 'immersive-vr', from: [0, 2.4, 4.6], look: [0, 1.2, -2] });
+
+const COUNT = 4000;
+const geometry = new THREE.IcosahedronGeometry(0.045, 0);
+const material = new THREE.MeshStandardMaterial({ roughness: 0.5, flatShading: true });
+const spots = Array.from({ length: COUNT }, (_, i) => {
+  const a = i * 2.39996, r = 0.35 + Math.sqrt(i / COUNT) * 2.6;
+  return { position: new THREE.Vector3(Math.cos(a) * r, 0.9 + Math.sin(r * 3.2) * 0.45 + r * 0.18, Math.sin(a) * r - 2), color: new THREE.Color().setHSL(0.5 + r * 0.14, 0.75, 0.6) };
+});
+
+// Slow: every mesh is its own order to the graphics chip (a "draw call").
+const separate = new THREE.Group();
+for (const { position, color } of spots) {
+  const mesh = new THREE.Mesh(geometry, material.clone());
+  mesh.material.color.copy(color);
+  mesh.position.copy(position);
+  separate.add(mesh);
+}
+// Fast: one order that says "draw this shape 4,000 times, here is the list".
+const instanced = new THREE.InstancedMesh(geometry, material, COUNT);
+const matrix = new THREE.Matrix4();
+spots.forEach(({ position, color }, i) => {
+  instanced.setMatrixAt(i, matrix.setPosition(position));
+  instanced.setColorAt(i, color);
+});
+scene.add(separate, instanced);
+
+const box = document.createElement('div');
+box.id = 'stats';
+const text = document.createElement('p');
+const toggle = document.createElement('button');
+box.append(text, toggle);
+document.body.append(box);
+let fast = true;
+function show() {
+  instanced.visible = fast;
+  separate.visible = !fast;
+  toggle.textContent = fast ? 'Use separate objects' : 'Use one instanced object';
+}
+toggle.onclick = () => { fast = !fast; show(); };
+show();
+
+// Measure, do not guess. At 72 Hz a frame must be finished in 13.9 ms.
+let last = performance.now(), frames = 0;
+onFrame(() => {
+  frames++;
+  const now = performance.now();
+  if (now - last < 500) return;
+  const { calls, triangles } = renderer.info.render;       // numbers from the previous frame
+  text.textContent = `${calls.toLocaleString()} draw calls, ${triangles.toLocaleString()} triangles, ${Math.round((frames * 1000) / (now - last))} frames per second`;
+  last = now;
+  frames = 0;
+});
+</script>
+</body>
+</html>

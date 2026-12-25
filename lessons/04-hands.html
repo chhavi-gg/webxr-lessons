@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. See your hands</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>4. See your hands</h1><p>Needs a headset with hand tracking. The preview shows a sample hand.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+
+const { scene, renderer, onFrame } = createStage({ background: '#10212b', floor: '#1d3a47', mode: 'immersive-vr', optional: ['hand-tracking'], look: [0, 1.25, -0.5], from: [0.25, 1.42, 0.35] });
+
+// WebXR reports 25 joints for each hand: the wrist, 4 for the thumb and 5 for each finger.
+const FINGERS = {
+  thumb: ['thumb-metacarpal', 'thumb-phalanx-proximal', 'thumb-phalanx-distal', 'thumb-tip'],
+  ...Object.fromEntries(['index', 'middle', 'ring', 'pinky'].map((f) => [f,
+    ['metacarpal', 'phalanx-proximal', 'phalanx-intermediate', 'phalanx-distal', 'tip'].map((j) => `${f}-finger-${j}`)]))
+};
+const JOINTS = ['wrist', ...Object.values(FINGERS).flat()];
+const COLORS = { thumb: '#ffb703', index: '#fb8500', middle: '#e63973', ring: '#9d6bff', pinky: '#2ec4b6' };
+const colorOf = (name) => COLORS[Object.keys(FINGERS).find((f) => FINGERS[f].includes(name))] ?? '#ffffff';
+
+function makeHand() {
+  const dots = {};
+  for (const name of JOINTS) {
+    dots[name] = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshStandardMaterial({ color: colorOf(name), roughness: 0.4 }));
+    scene.add(dots[name]);
+  }
+  return dots;
+}
+const hands = [makeHand(), makeHand()];
+const marker = new THREE.Mesh(new THREE.SphereGeometry(0.012, 20, 14), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+scene.add(marker);
+
+const thumb = new THREE.Vector3(), index = new THREE.Vector3();
+onFrame(() => {
+  if (!renderer.xr.isPresenting) return showSample();
+  marker.visible = false;
+  hands.forEach((dots, i) => {
+    const joints = renderer.xr.getHand(i).joints;   // filled in by three.js every frame
+    for (const name of JOINTS) {
+      const joint = joints[name];
+      dots[name].visible = Boolean(joint?.visible);
+      if (!joint) continue;
+      dots[name].position.setFromMatrixPosition(joint.matrixWorld);
+      dots[name].scale.setScalar(joint.jointRadius ?? 0.008);
+    }
+    if (!joints['thumb-tip']?.visible || !joints['index-finger-tip']?.visible) return;
+    thumb.setFromMatrixPosition(joints['thumb-tip'].matrixWorld);
+    index.setFromMatrixPosition(joints['index-finger-tip'].matrixWorld);
+    // A pinch is two fingertips close together. Finger thickness means they never reach 0.
+    if (thumb.distanceTo(index) < 0.02) {
+      marker.visible = true;
+      marker.position.lerpVectors(thumb, index, 0.5);
+    }
+  });
+});
+for (const i of [0, 1]) scene.add(renderer.xr.getHand(i));
+
+// A hand drawn from numbers, so the page is useful without a headset.
+function showSample() {
+  const place = (name, x, y, r) => { const d = hands[0][name]; d.visible = true; d.position.set(x, 1.12 + y, -0.5); d.scale.setScalar(r); };
+  place('wrist', 0, 0, 0.014);
+  FINGERS.thumb.forEach((n, i) => place(n, 0.022 + i * 0.019, 0.025 + i * 0.024, 0.011 - i * 0.0008));
+  ['index', 'middle', 'ring', 'pinky'].forEach((f, k) => {
+    const x = 0.022 - k * 0.017, long = [0.96, 1.05, 0.98, 0.78][k], lean = (1.4 - k) * 0.09;
+    [0.03, 0.092, 0.132, 0.158, 0.178].forEach((y, i) => place(FINGERS[f][i], x + lean * y * 1.4, y * long, 0.0105 - i * 0.0009));
+  });
+  for (const dot of Object.values(hands[1])) dot.visible = false;
+  marker.visible = false;
+}
+</script>
+</body>
+</html>

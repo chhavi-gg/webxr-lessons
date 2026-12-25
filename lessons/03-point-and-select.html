@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Point and select</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>3. Point and select</h1><p>Click a ball, or aim a controller and pull the trigger.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+
+const { scene, camera, renderer, onFrame } = createStage({ background: '#fbf3e4', floor: '#e6d5b8', mode: 'immersive-vr' });
+
+const balls = [];
+for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) {
+  const ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.13, 32, 20),
+    new THREE.MeshStandardMaterial({ color: '#457b9d', roughness: 0.35 })
+  );
+  ball.position.set((x - 2) * 0.42, 0.85 + y * 0.42, -1.6);
+  scene.add(ball);
+  balls.push(ball);
+}
+
+const raycaster = new THREE.Raycaster();
+const paint = (hit) => hit && hit.object.material.color.setHSL(Math.random(), 0.75, 0.55);
+
+// --- Mouse: a ray from the camera through the cursor ---
+const pointer = new THREE.Vector2();
+addEventListener('click', (event) => {
+  if (renderer.xr.isPresenting) return;
+  pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
+  raycaster.setFromCamera(pointer, camera);
+  paint(raycaster.intersectObjects(balls)[0]);
+});
+
+// --- XR: a ray from the hand. "select" is trigger, pinch or screen tap. One event, every device. ---
+const controllers = [0, 1].map((i) => {
+  const controller = renderer.xr.getController(i);
+  controller.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -3)]),
+    new THREE.LineBasicMaterial({ color: '#1d3557' })
+  ));
+  controller.addEventListener('select', () => paint(aim(controller)));
+  scene.add(controller);
+  return controller;
+});
+function aim(controller) {
+  raycaster.setFromXRController(controller);
+  return raycaster.intersectObjects(balls)[0];
+}
+
+// --- Hover: show what would be selected before it is selected ---
+onFrame(() => {
+  for (const ball of balls) ball.userData.goal = 1;
+  if (renderer.xr.isPresenting) for (const c of controllers) {
+    const hit = aim(c);
+    if (hit) hit.object.userData.goal = 1.25;
+  }
+  for (const ball of balls) ball.scale.lerp(new THREE.Vector3().setScalar(ball.userData.goal), 0.25);
+});
+</script>
+</body>
+</html>

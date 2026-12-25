@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Place things in your room</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lesson.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header><a href="../">All lessons</a><h1>5. Place things in your room</h1><p>Needs an AR phone or headset. In the preview, click the floor.</p></header>
+<script type="module">
+import * as THREE from 'three';
+import { createStage } from './stage.js';
+
+const { scene, camera, renderer, floor, onFrame, onSession } = createStage({ background: '#e7efe5', floor: '#cfdcc8', mode: 'immersive-ar', required: ['hit-test'], from: [0.9, 1.5, 1.2], look: [0, 0.2, -1] });
+
+// The ring shows where the object will land.
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.09, 0.115, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2d6a4f' }));
+ring.visible = false;
+scene.add(ring);
+
+function plant(position) {
+  const group = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.1, 32), new THREE.MeshStandardMaterial({ color: '#c8683f', roughness: 0.8 }));
+  pot.position.y = 0.05;                                    // the base sits at y = 0, so it rests on the floor
+  group.add(pot);
+  const green = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.3 + Math.random() * 0.1, 0.45, 0.35), roughness: 0.7 });
+  for (let i = 0; i < 9; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.022, 0.11, 0.006).translate(0, 0.1, 0), green);
+    leaf.position.y = 0.09;
+    leaf.rotation.set(0.25 + Math.random() * 0.6, i * 0.7, 0, 'YXZ');
+    group.add(leaf);
+  }
+  group.position.copy(position);
+  group.rotation.y = Math.random() * 6;
+  scene.add(group);
+}
+
+// --- AR: ask the device where a ray from the middle of the screen meets the real world ---
+let source = null;
+onSession(async (session) => {
+  const viewer = await session.requestReferenceSpace('viewer');
+  source = await session.requestHitTestSource({ space: viewer });
+  session.addEventListener('select', () => ring.visible && plant(ring.position));
+  session.addEventListener('end', () => { source = null; ring.visible = false; });
+});
+onFrame((time, frame) => {
+  if (!source || !frame) return;
+  const pose = frame.getHitTestResults(source)[0]?.getPose(renderer.xr.getReferenceSpace());
+  ring.visible = Boolean(pose);
+  if (pose) ring.position.copy(pose.transform.position);
+});
+
+// --- Preview: the same idea, with a pretend floor ---
+const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+const floorAt = (e) => {
+  pointer.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  ray.setFromCamera(pointer, camera);
+  return ray.intersectObject(floor)[0]?.point;
+};
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (renderer.xr.isPresenting) return;
+  const point = floorAt(e);
+  ring.visible = Boolean(point);
+  if (point) ring.position.copy(point).setY(0.003);
+});
+renderer.domElement.addEventListener('click', (e) => { const p = !renderer.xr.isPresenting && floorAt(e); if (p) plant(p); });
+for (const [x, z] of [[-0.45, -1.1], [0.1, -1.5], [0.4, -0.8]]) plant(new THREE.Vector3(x, 0, z));
+</script>
+</body>
+</html>
