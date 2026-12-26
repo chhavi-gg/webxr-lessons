@@ -147,7 +147,7 @@ All eight previews in Chrome. Lessons 2, 3, 4, 6, 7 and 8 also start in an emula
 
 ## After this
 
-Build something small and finish it: a drum kit, a plant shop, a paint tool. The [three.js manual](https://threejs.org/manual/) and the [official WebXR samples](https://immersive-web.github.io/webxr-samples/) are the best next reading.
+Build something small and finish it: a drum kit, a plant shop, a paint tool. [Ten WebXR Projects](https://github.com/chhavi-gg/ten-webxr-projects) has ideas with short code. The [three.js manual](https://threejs.org/manual/) and the [official WebXR samples](https://immersive-web.github.io/webxr-samples/) are the best next reading.
 
 ## Built with
 
