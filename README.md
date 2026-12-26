@@ -156,3 +156,5 @@ Build something small and finish it: a drum kit, a plant shop, a paint tool. [Te
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+Headset photo on the cover: "Oculus Quest II" by Maximilian Prandstaetter, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), from Wikimedia Commons, cropped and placed on white.
