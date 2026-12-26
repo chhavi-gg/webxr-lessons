@@ -8,7 +8,13 @@ Eight short lessons that take you from a spinning cube to a VR scene you can wal
 
 ![The eight lessons as a gallery](docs/gallery.jpg)
 
-**You need:** some JavaScript, a browser and a text editor. A headset helps but isn't required, because every lesson has a preview for ordinary screens.
+| Before you start | |
+| --- | --- |
+| **Who it's for** | People who can write a little JavaScript and want to make their first VR scene |
+| **Know first** | Some JavaScript. [three.js, Step by Step](https://github.com/chhavi-gg/threejs-step-by-step) first helps |
+| **Why it matters** | WebXR runs in the browser, so you can send someone a link and they are in your world |
+| **At the end** | A VR scene you can walk around, grab things in and keep fast |
+| **Time and cost** | About 1 hour a lesson, free. No headset needed |
 
 ## The lessons
 
@@ -145,9 +151,19 @@ Lessons 1 and 2 are complete in one file. From lesson 3, the shared setup moves 
 
 All eight previews in Chrome. Lessons 2, 3, 4, 6, 7 and 8 also start in an emulated Meta Quest 3, and selecting, grabbing and teleporting were checked there. Real hands in lesson 4 and a real floor in lesson 5 can only be tested on a device, and haven't been yet.
 
-## After this
+## Three ideas to try
 
-Build something small and finish it: a drum kit, a plant shop, a paint tool. [Ten WebXR Projects](https://github.com/chhavi-gg/ten-webxr-projects) has ideas with short code. The [three.js manual](https://threejs.org/manual/) and the [official WebXR samples](https://immersive-web.github.io/webxr-samples/) are the best next reading.
+- **Easy:** Build a room at the real size of your own bedroom.
+- **Medium:** Put three objects in it that make a sound when you grab them.
+- **Harder:** Build one short task, such as setting a table, and watch a friend do it without help.
+
+## Where this is used at work
+
+Training teams, museums and schools use browser VR because there is nothing to install on the headset.
+
+## Next step
+
+Practise with [Ten WebXR Projects](https://github.com/chhavi-gg/ten-webxr-projects), and read the [XR Design Guide](https://github.com/chhavi-gg/xr-ux-design-guide) before you test on people. The whole route is in [the AR/VR path](https://github.com/chhavi-gg/xr-developer-roadmap).
 
 ## Built with
 
